@@ -2,6 +2,7 @@ import logging
 import os
 import traceback
 
+from aiohttp import web
 from dotenvplus import DotEnv
 from typing import overload
 
@@ -18,6 +19,8 @@ class CustomClient(Client):
         self.config: DotEnv = config
         self.branding_colour: int = 0xC29FAF
 
+        self.backend.router.add_get("/commands", self.commands_dump)
+
     def traceback_maker(self, err: Exception, advance: bool = True):
         """ Makes a traceback for the error. """
         traceback_ = "".join(traceback.format_tb(err.__traceback__))
@@ -28,7 +31,8 @@ class CustomClient(Client):
     def get_all_commands(
         self,
         *,
-        cogs: bool = True
+        cogs: bool = True,
+        remove: list[str] | None = None
     ) -> dict:
         ...
 
@@ -36,11 +40,12 @@ class CustomClient(Client):
     def get_all_commands(
         self,
         *,
-        cogs: bool = False
+        cogs: bool = False,
+        remove: list[str] | None = None
     ) -> list[dict]:
         ...
 
-    def get_all_commands(self, *, cogs: bool = True) -> dict | list[dict]:
+    def get_all_commands(self, *, cogs: bool = True, remove: list[str] | None = None) -> dict | list[dict]:
         """ Gets all the commands on the bot in a neatly formatted way. """
         def parse_cmd(
             cmd: Command | SubCommand,
@@ -54,14 +59,12 @@ class CustomClient(Client):
                 cmd_holder = cmd_holder.parent
             id_ = cmd_holder.id
 
-            return {
+            payload = {
                 "name": name or cmd.name,
                 "id": id_,
                 "mention": f"</{name or cmd.name}:{id_}>",
                 "description": cmd.description or "No description provided...",
                 "user_install": user_install or cmd.user_install,
-                "hidden": False,
-                "has_check": False,
                 "parameters": {
                     g["name"]: {
                         "description": g.get("description", "..."),
@@ -70,6 +73,15 @@ class CustomClient(Client):
                     for g in cmd.options
                 }
             }
+
+            if remove:
+                for name in remove:
+                    try:
+                        del payload[name]
+                    except Exception:
+                        pass
+
+            return payload
 
         def dig_cmd(
             cmd: Command | SubGroup,
@@ -117,6 +129,11 @@ class CustomClient(Client):
                 command_collector.extend(dig_cmd(cmd))
 
         return command_collector
+
+    async def commands_dump(self, _request: web.Request):
+        return self.backend.jsonify(
+            self.get_all_commands(remove=["id", "mention"])
+        )
 
     async def setup_hook(self):
         for file in os.listdir("./cogs"):
