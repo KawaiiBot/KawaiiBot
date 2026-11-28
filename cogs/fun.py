@@ -536,7 +536,7 @@ class Fun(commands.Cog):
         """ Supreme logo generator. """
         return await self.api_image(
             ctx, "supreme", "supreme.png",
-            text=text, colour=colour_choice.value
+            text=text, colour=colour_choice.key
         )
 
     @commands.command(user_install=True)
