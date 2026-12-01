@@ -181,7 +181,8 @@ class Fun(commands.Cog):
             try:
                 r = await self.bot.state.http.request(
                     "GET",
-                    f"https://api.urbandictionary.com/v0/define?term={search}",
+                    "https://api.urbandictionary.com/v0/define",
+                    params={"term": search},
                     res_method="json"
                 )
             except Exception:
@@ -198,7 +199,7 @@ class Fun(commands.Cog):
                     content="I think the API broke... lol"
                 )
 
-            if not len(r.response["list"]):
+            if not r.response.get("list"):
                 return await ctx.edit_original_response(
                     content="Couldn't find your search in the dictionary..."
                 )
@@ -510,8 +511,11 @@ class Fun(commands.Cog):
         return await self.send_image(ctx, "assets/images/woop.gif", "woop.gif")
 
     async def simple_api_request(self, ctx: Context, url: str, json_key: str):
-        r = await self.bot.state.http.request("GET", url, res_method="json")
-        if r.status != 200:
+        try:
+            r = await self.bot.state.http.request("GET", url, res_method="json")
+        except Exception:
+            return ctx.response.send_message("The image API seems to be down atm ;-;")
+        if r.status != 200 or not isinstance(r.response, dict) or json_key not in r.response:
             return ctx.response.send_message("Couldn't find any images ;-;")
         return ctx.response.send_message(r.response[json_key])
 

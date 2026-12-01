@@ -21,6 +21,15 @@ class Events(commands.Cog):
         ctx: Context,
         error: errors.DiscordException
     ):
+        # Library already replies to the user with an ephemeral message
+        if isinstance(error, errors.CheckFailed):
+            return
+
+        # Interaction response is gone (dismissed/deleted), nothing to edit anymore
+        if isinstance(error, errors.NotFound) and "10015" in str(error):
+            _log.warning(f"Unknown Webhook while handling /{getattr(ctx.command, 'name', '?')}, ignoring")
+            return
+
         error_timestamp = int(time.time())
         _log.error(f"ERROR:{error_timestamp}", exc_info=error)
 
