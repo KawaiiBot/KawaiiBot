@@ -254,12 +254,13 @@ class Fun(commands.Cog):
                 return await ctx.edit_original_response(content=failed)
 
             pron = ""
-            if r.response.get("pronunciation", None):
-                pron = (
-                    f" | {r.response['pronunciation']['all']}"
-                    if r.response["pronunciation"].get("all", None)
-                    else f" | {r.response['pronunciation']}"
-                )
+            pronunciation: str | dict | None = r.response.get("pronunciation", None)
+            if isinstance(pronunciation, str):
+                pron = f" | {pronunciation}"
+            elif isinstance(pronunciation, dict):
+                value = pronunciation.get("all") or next(iter(pronunciation.values()), None)
+                if value:
+                    pron = f" | {value}"
 
             message = [g["definition"].capitalize() for g in r.response["results"]]
             result = "\n".join([f"- {defines}" for i, defines in zip(range(5), message, strict=False)])
